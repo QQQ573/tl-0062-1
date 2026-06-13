@@ -3,7 +3,7 @@ import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import * as echarts from 'echarts'
 import { useFilterStore } from '@/stores/filterStore'
 import { LUNCH_START, LUNCH_END, TIME_SAMPLES, STORES } from '@/mock/data'
-import { BRAND_META, STAGE_META, type Store } from '@/types'
+import { BRAND_META, STAGE_META, STORE_COLORS, type Store } from '@/types'
 import { formatTime } from '@/utils/stats'
 import { useResize } from '@/composables/useResize'
 import { Timer, X } from 'lucide-vue-next'
@@ -32,6 +32,8 @@ function getChartOption(): any {
 
   props.selectedStores.forEach((store) => {
     const brandColor = BRAND_META[store.brand].color
+    const storeColor = STORE_COLORS[store.id]?.primary || brandColor
+    const storeAccent = STORE_COLORS[store.id]?.secondary || brandColor
     const storeSamples = TIME_SAMPLES.filter((s) => s.storeId === store.id)
 
     const orderData = timestamps.value.map((ts) => {
@@ -88,14 +90,14 @@ function getChartOption(): any {
         stack: store.id,
         data: handoffData,
         smooth: true,
-        lineStyle: { width: 2, color: brandColor },
+        lineStyle: { width: 3, color: storeColor, shadowBlur: 10, shadowColor: `${storeColor}80` },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: `${STAGE_META.handoff.color}80` },
-            { offset: 1, color: `${STAGE_META.handoff.color}20` },
+            { offset: 0, color: `${storeAccent}60` },
+            { offset: 1, color: `${storeColor}15` },
           ]),
         },
-        itemStyle: { color: STAGE_META.handoff.color },
+        itemStyle: { color: storeColor },
         emphasis: { focus: 'series' },
       },
     )
@@ -148,10 +150,10 @@ function getChartOption(): any {
 
         grouped.forEach((values, storeName) => {
           const store = STORES.find((s) => s.name === storeName)
-          const brandColor = store ? BRAND_META[store.brand].color : '#94a3b8'
+          const storeColor = store ? (STORE_COLORS[store.id]?.primary || BRAND_META[store.brand].color) : '#94a3b8'
           const total = values.reduce((sum, v) => sum + (v.value || 0), 0)
           html += `<div class="mt-2 pt-2 border-t border-slate-700">`
-          html += `<div style="color: ${brandColor}" class="font-medium mb-1">${storeName} (总 ${total}s)</div>`
+          html += `<div style="color: ${storeColor}" class="font-medium mb-1">${storeName} (总 ${total}s)</div>`
           values.forEach((v) => {
             const stage = v.seriesName.split(' - ')[1]
             const stageMeta = stage === '点单' ? STAGE_META.order : stage === '制作' ? STAGE_META.prep : STAGE_META.handoff
@@ -353,12 +355,12 @@ const selectedRangeLabel = computed(() => {
 
     <div class="flex items-center gap-6 mb-3 flex-wrap">
       <div class="flex items-center gap-2">
-        <span class="text-xs text-slate-500">图例:</span>
-        <div class="flex items-center gap-4">
+        <span class="text-xs text-slate-500">门店:</span>
+        <div class="flex items-center gap-4 flex-wrap">
           <div v-for="store in selectedStores" :key="store.id" class="flex items-center gap-1.5">
             <div
-              class="w-3 h-3 rounded-full"
-              :style="{ backgroundColor: BRAND_META[store.brand].color }"
+              class="w-3 h-3 rounded-full shadow-sm"
+              :style="{ backgroundColor: STORE_COLORS[store.id]?.primary || BRAND_META[store.brand].color }"
             ></div>
             <span class="text-xs text-slate-400">{{ store.name }}</span>
           </div>

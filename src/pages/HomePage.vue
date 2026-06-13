@@ -7,6 +7,7 @@ import FilterBar from '@/components/FilterBar.vue'
 import StoreCard from '@/components/StoreCard.vue'
 import TimelineChart from '@/components/TimelineChart.vue'
 import BacklogModal from '@/components/BacklogModal.vue'
+import { STORE_COLORS } from '@/types'
 import { Store as StoreIcon, Activity, Clock } from 'lucide-vue-next'
 
 const filterStore = useFilterStore()

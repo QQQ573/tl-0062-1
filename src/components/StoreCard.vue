@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useFilterStore } from '@/stores/filterStore'
-import { BRAND_META, STAGE_META, type Store, type StoreStats, type StageKey } from '@/types'
+import { BRAND_META, STAGE_META, STORE_COLORS, type Store, type StoreStats, type StageKey } from '@/types'
 import { formatDuration, formatTime } from '@/utils/stats'
 import { getBacklogOrders } from '@/mock/data'
 import { AlertTriangle, MapPin, Clock, Users, X, ChevronRight } from 'lucide-vue-next'
@@ -19,6 +19,8 @@ const filterStore = useFilterStore()
 const hoveredStage = ref<StageKey | null>(null)
 
 const brandMeta = computed(() => BRAND_META[props.store.brand])
+const storeColor = computed(() => STORE_COLORS[props.store.id]?.primary || brandMeta.value.color)
+const storeAccent = computed(() => STORE_COLORS[props.store.id]?.secondary || brandMeta.value.color)
 const isExempt = computed(() => filterStore.isStoreExempt(props.store.id))
 const showBacklogBadge = computed(() => props.stats.hasBacklog && !isExempt.value)
 const showGrayedBadge = computed(() => props.stats.hasBacklog && isExempt.value)
@@ -111,14 +113,14 @@ function getStageValue(stage: StageKey): number {
     <div class="mb-4 pr-8">
       <div class="flex items-center gap-2 mb-1">
         <div
-          class="w-3 h-3 rounded-full"
-          :style="{ backgroundColor: brandMeta.color }"
+          class="w-3 h-3 rounded-full shadow-sm"
+          :style="{ backgroundColor: storeColor }"
         ></div>
         <span class="text-xs font-medium px-2 py-0.5 rounded-full" :style="{
-          backgroundColor: `${brandMeta.color}20`,
-          color: brandMeta.color
+          backgroundColor: `${storeColor}20`,
+          color: storeColor
         }">
-          {{ brandMeta.label }}
+          {{ brandMeta.label }} · {{ store.id.split('-')[1] }}号店
         </span>
       </div>
       <h3 class="text-lg font-bold text-white mb-1">{{ store.name }}</h3>

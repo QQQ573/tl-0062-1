@@ -25,32 +25,54 @@ function randRange(rand: () => number, min: number, max: number) {
   return Math.round(min + rand() * (max - min))
 }
 
+function hashString(str: string): number {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash
+  }
+  return Math.abs(hash)
+}
+
 function generateTimeSamples(): TimeSample[] {
   const samples: TimeSample[] = []
   const backlogStores = new Set(['kfc-1', 'hls-1'])
+
+  const storeBaseValues: Record<string, { order: number; prep: number; handoff: number }> = {}
+  STORES.forEach((store) => {
+    const rand = seededRandom(hashString(store.id))
+    storeBaseValues[store.id] = {
+      order: randRange(rand, 0, 10),
+      prep: randRange(rand, 0, 20),
+      handoff: randRange(rand, 0, 5),
+    }
+  })
 
   for (let i = 0; i < TOTAL_SAMPLES; i++) {
     const timestamp = BASE_DATE + i * FIFTEEN_MIN
 
     for (const store of STORES) {
-      const rand = seededRandom(store.id.charCodeAt(0) * 1000 + i)
+      const seed = hashString(store.id + '-' + i)
+      const rand = seededRandom(seed)
       const isBacklogStore = backlogStores.has(store.id)
       const isBacklogWindow = isBacklogStore && i >= 3 && i <= 6
+      const base = storeBaseValues[store.id]
 
       let prepMedian: number
       if (isBacklogWindow) {
-        prepMedian = randRange(rand, 180, 240)
+        prepMedian = randRange(rand, 180 + base.prep, 240 + base.prep)
       } else {
-        prepMedian = randRange(rand, 30, 130)
+        prepMedian = randRange(rand, 30 + base.prep, 100 + base.prep)
       }
 
       samples.push({
         timestamp,
         storeId: store.id,
-        orderMedian: randRange(rand, 18, 45),
+        orderMedian: randRange(rand, 18 + base.order, 45 + base.order),
         prepMedian,
-        handoffMedian: randRange(rand, 8, 25),
-        sampleCount: randRange(rand, 20, 80),
+        handoffMedian: randRange(rand, 8 + base.handoff, 25 + base.handoff),
+        sampleCount: randRange(rand, 20 + base.order, 80 + base.order),
       })
     }
   }
